@@ -164,27 +164,37 @@ io.on('connection', s => {
             code = String(crypto.randomInt(1000, 10000));
         } while (rooms.has(code));
 
-        let r = {
-            code,
-            players: [
-                { socket: s.id, name: String(name || '玩家1').slice(0, 16), hand: [] },
-                null, null, null
-            ],
-            started: false,
-            turn: 0,
-            current: null,
-            passes: 0,
-            history: [],
-            message: '等待另外三位玩家加入'
-        };
+        s.on('createRoom', ({ name }, callback) => {
+    let code;
 
-        rooms.set(code, r);
-        s.join(code);
-        s.data = { code, seat: 0 };
+    do {
+        code = String(crypto.randomInt(1000, 10000));
+    } while (rooms.has(code));
 
-        s.emit('joined', { code, seat: 0 });
-        io.to(code).emit('state', pub(r));
-    });
+    let r = {
+        code,
+        players: [
+            { socket: s.id, name: String(name || '玩家1').slice(0, 16), hand: [] },
+            null, null, null
+        ],
+        started: false,
+        turn: 0,
+        current: null,
+        passes: 0,
+        history: [],
+        message: '等待另外三位玩家加入'
+    };
+
+    rooms.set(code, r);
+    s.join(code);
+    s.data = { code, seat: 0 };
+
+    if (typeof callback === 'function') {
+        callback({ ok: true, code });
+    }
+
+    io.to(code).emit('state', pub(r));
+});
 
     s.on('joinRoom', ({ code, name }) => {
         let r = rooms.get(String(code));
