@@ -42,7 +42,7 @@ function botTurn(r){if(!r.started)return;const seat=r.turn,p=r.players[seat];if(
  if(!cards&&!r.current)cards=[p.hand[0]];
  if(cards){const combo=classify(cards);p.hand=p.hand.filter(c=>!cards.some(x=>x.id===c.id));r.current={seat,cards:cards.map(c=>c.id),label:combo.label,combo};r.passes=0;r.history.push(`${p.name}：${cards.map(c=>c.id).join(' ')} (${combo.label})`);r.message=`${p.name}（电脑）出了${combo.label}`;if(!p.hand.length){r.winner=p.name;r.started=false;r.message=`${p.name} 获胜！`;}}
  else {r.passes++;r.history.push(`${p.name} 过牌`);r.message=`${p.name}（电脑）过牌`;if(r.passes===3){r.turn=r.current.seat;r.current=null;r.passes=0;r.message='新一轮开始';}}
- if(r.started&&r.current&&r.passes<3)r.turn=next(r,seat);else if(r.started&&!r.current)r.turn=next(r,seat);
+if(r.started&&r.current&&r.passes<3)r.turn=next(seat);else if(r.started&&!r.current)r.turn=next(seat);
  send(r);if(r.started)runBots(r);
 }
 function runBots(r){if(!r.started)return;const p=r.players[r.turn];if(p&&p.isBot)setTimeout(()=>{if(r.started&&r.players[r.turn]&&r.players[r.turn].isBot)botTurn(r);},450);}
