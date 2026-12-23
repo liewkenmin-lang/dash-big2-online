@@ -157,13 +157,7 @@ function start(r) {
 
 io.on('connection', s => {
 
-    s.on('createRoom', name => {
-        let code;
-
-        do {
-            code = String(crypto.randomInt(1000, 10000));
-        } while (rooms.has(code));
-
+  
         s.on('createRoom', ({ name }, callback) => {
     let code;
 
