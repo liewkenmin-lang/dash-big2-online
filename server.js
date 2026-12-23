@@ -156,7 +156,7 @@ function playCost(candidate,hand) {
   const remain=hand.filter(c=>!ids.has(c.id));
 
 let cost=candidate.cards.length*6;
-if(candidate.combo.type>=5) cost-=18;
+if(candidate.combo.type>=5) cost-=25;
   if(candidate.cards.some(c=>c.r==='2')) cost+=18;
   if(candidate.cards.some(c=>c.r==='A')) cost+=8;
   if(candidate.cards.some(c=>c.r==='K')) cost+=4;
