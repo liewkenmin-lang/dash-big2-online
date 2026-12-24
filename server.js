@@ -83,7 +83,7 @@ function beats(x,y) {
 }
 
 const rooms=new Map();
-const next=s=>(s+1)%4;
+const next=(r,s)=>r.players.findIndex((p,i)=>p&&!p.isBot&&i!==s);
 
 function humanCount(r) {
   return r.players.filter(p=>p&&!p.isBot).length;
@@ -205,24 +205,32 @@ function chooseBotPlay(r,seat) {
   return options[0];
 }
 
-function start(r) {
-  const d=shuffle(deck());
 
-  r.players.forEach((p,i)=>{
-    p.hand=d.slice(i*13,i*13+13).sort((a,b)=>cv(a)-cv(b));
+function start(r) {
+  const d = shuffle(deck());
+
+  const humans = r.players.filter(p => p && !p.isBot);
+
+  humans.forEach((p, i) => {
+    p.hand = d.slice(i * 26, i * 26 + 26)
+      .sort((a, b) => cv(a) - cv(b));
   });
 
-  r.turn=r.players.findIndex(p=>p.hand.some(c=>c.id==='3D'));
-  r.started=true;
-  r.current=null;
-  r.passes=0;
-  r.history=[];
-  r.winner='';
-  r.message='游戏开始！持有方块 3 的玩家先出牌';
+  r.turn = r.players.findIndex(p =>
+    p && p.hand.some(c => c.id === '3D')
+  );
+
+  r.started = true;
+  r.current = null;
+  r.passes = 0;
+  r.history = [];
+  r.winner = '';
+  r.message = '游戏开始！持有方块 3 的玩家先出牌';
   r.botToken++;
+
   send(r);
-  runBots(r);
 }
+
 
 function botTurn(r) {
   if(!r.started) return;
@@ -260,7 +268,7 @@ function botTurn(r) {
     r.history.push(`${p.name} 过牌`);
     r.message=`${p.name}（Bot）过牌`;
 
-    if(r.passes===3) {
+    if(r.passes===1) {
       r.turn=r.current.seat;
       r.current=null;
       r.passes=0;
@@ -352,29 +360,24 @@ io.on('connection',s=>{
     send(r);
   });
 
-  s.on('startGame',(data,cb)=>{
-    const r=rooms.get(s.data.code);
-    if(!r) return socketError(s,'房间不存在',cb);
-    if(s.id!==r.host) return socketError(s,'只有房主可以开始游戏',cb);
-    if(r.started) return socketError(s,'游戏已经开始',cb);
+  
+s.on('startGame',(data,cb)=>{
+  const r=rooms.get(s.data.code);
+  if(!r) return socketError(s,'房间不存在',cb);
+  if(s.id!==r.host) return socketError(s,'只有房主可以开始游戏',cb);
+  if(r.started) return socketError(s,'游戏已经开始',cb);
 
-    const humans=humanCount(r);
-    if(humans<2) return socketError(s,'至少需要两位真人玩家才能开始',cb);
+  const humans=humanCount(r);
+  if(humans!==2) {
+    return socketError(s,'双人游戏需要刚好两位真人玩家',cb);
+  }
 
-    for(let i=0;i<4;i++) {
-      if(!r.players[i]) {
-        r.players[i]={
-          socket:null,
-          name:`电脑${i+1}`,
-          hand:[],
-          isBot:true
-        };
-      }
-    }
+ 
 
-    if(typeof cb==='function') cb({ok:true});
-    start(r);
-  });
+  if(typeof cb==='function') cb({ok:true});
+  start(r);
+});
+
 
   s.on('play',(data,cb)=>{
     const r=rooms.get(s.data.code);
@@ -414,14 +417,14 @@ io.on('connection',s=>{
       r.started=false;
       r.message=`${p.name} 获胜！`;
     } else {
-      r.turn=next(seat);
+     r.turn=next(r,seat);
       r.message=`${p.name} 出了 ${combo.label}`;
     }
 
     if(typeof cb==='function') cb({ok:true});
     r.botToken++;
     send(r);
-    runBots(r);
+   
   });
 
   s.on('pass',(data,cb)=>{
@@ -435,20 +438,20 @@ io.on('connection',s=>{
     r.passes++;
     r.history.push(`${r.players[seat].name} 过牌`);
 
-    if(r.passes===3) {
+    if(r.passes===1) {
       r.turn=r.current.seat;
       r.current=null;
       r.passes=0;
       r.message='新一轮开始';
     } else {
-      r.turn=next(seat);
+      r.turn=next(r,seat);
       r.message=`${r.players[seat].name} 过牌`;
     }
 
     if(typeof cb==='function') cb({ok:true});
     r.botToken++;
     send(r);
-    runBots(r);
+  
   });
 
   s.on('disconnect',()=>{
