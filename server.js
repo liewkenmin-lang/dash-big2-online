@@ -212,7 +212,7 @@ function start(r) {
   const humans = r.players.filter(p => p && !p.isBot);
 
   humans.forEach((p, i) => {
-    p.hand = d.slice(i * 26, i * 26 + 26)
+    p.hand = d.slice(i * 15, i * 15 + 15)
       .sort((a, b) => cv(a) - cv(b));
   });
 
